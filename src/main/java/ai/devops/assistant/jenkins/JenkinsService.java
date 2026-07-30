@@ -2,7 +2,6 @@ package ai.devops.assistant.jenkins;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -27,8 +26,9 @@ public class JenkinsService {
             "number,duration,result,timestamp,url,inProgress,previousBuild[number],nextBuild[number]"
         );
 
-        System.out.println(json.toPrettyString());
-
+        logger.debug("Response: {}", json.toPrettyString());
+        var nextBuild = json.path("nextBuild").get("number");
+        var prevBuild = json.path("previousBuild").get("number");
         return new BuildInfo(
                 job,
                 json.path("url").asText(),
@@ -37,64 +37,66 @@ public class JenkinsService {
                 json.path("timestamp").asLong(),
                 json.path("duration").asLong(),
                 json.path("inProgress").asBoolean(),
-                json.path("nextBuild").path("number").asInt(),
-                json.path("previousBuild").path("number").asInt()
+                nextBuild == null ? null : nextBuild.asInt(),
+                prevBuild == null ? null : prevBuild.asInt()
         );
     }
 
 
     public String triggerBuild(String job) {
-        ResponseEntity<Void> response = jenkinsClient.buildJob(job, null);
+        jenkinsClient.buildJob(job, null);
         return String.format("Build triggered for job [%s]", job);
     }
 
     public String abortBuild(String job) {
-        ResponseEntity<Void> response = jenkinsClient.abortJob(job);
-
-        if (response.getStatusCode().is4xxClientError()) {
-            throw new RuntimeException(String.format("Job [%s] doesn't exist.", job));
-        }
-        if (response.getStatusCode().is5xxServerError()) {
-            throw new RuntimeException("Internal Server Error");
-        }
-
+        jenkinsClient.abortJob(job);
         return String.format("Job [%s] build aborted.", job);
     }
 
+    private BuildInfo emptyBuildInfo(JobInfo jobInfo) {
+        return new BuildInfo(
+                jobInfo.name(),
+                jobInfo.url(),
+                null,
+                "NOT FOUND",
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+    }
 
     public BuildInfo lastSuccessfulBuild(String job) {
         JobInfo jobInfo = getJobInfo(job);
         int lastSuccessfulBuildNumber = jobInfo.lastSuccessfulBuildNumber();
-        return getBuildInfo(job, String.valueOf(lastSuccessfulBuildNumber));
+        return lastSuccessfulBuildNumber == 0 ?
+                emptyBuildInfo(jobInfo) :
+                getBuildInfo(job, String.valueOf(lastSuccessfulBuildNumber));
     }
 
     public BuildInfo lastFailedBuild(String job) {
         JobInfo jobInfo = getJobInfo(job);
         int lastFailedBuildNumber = jobInfo.lastFailedBuildNumber();
-        return getBuildInfo(job, String.valueOf(lastFailedBuildNumber));
+        return lastFailedBuildNumber == 0 ?
+                emptyBuildInfo(jobInfo) :
+                getBuildInfo(job, String.valueOf(lastFailedBuildNumber));
     }
 
     public BuildInfo lastCompletedBuild(String job) {
         JobInfo jobInfo = getJobInfo(job);
         int lastCompletedBuildNumber = jobInfo.lastCompletedBuildNumber();
-        return getBuildInfo(job, String.valueOf(lastCompletedBuildNumber));
+        return lastCompletedBuildNumber == 0 ?
+                emptyBuildInfo(jobInfo) :
+                getBuildInfo(job, String.valueOf(lastCompletedBuildNumber));
     }
 
     public JobInfo getJobInfo(String job) {
-        ResponseEntity<JsonNode> response = jenkinsClient.getJobInfo(
+        JsonNode json = jenkinsClient.getJobInfo(
             job, 
-            "name,description,url,firstBuild,lastBuild,healthReport,lastCompletedBuild,lastFailedBuild,lastStableBuild,lastSuccessfulBuild,lastUnstableBuild,lastUnsuccessfulBuild,nextBuildNumber,disabled,inQueue"
+            "name,description,url,firstBuild[number],lastBuild[number],healthReport,lastCompletedBuild[number],lastFailedBuild[number],lastStableBuild[number],lastSuccessfulBuild[number],lastUnstableBuild[number],lastUnsuccessfulBuild[number],nextBuildNumber,disabled,inQueue"
         );
 
-        if (response.getStatusCode().is4xxClientError()) {
-            throw new RuntimeException(String.format("Job [%s] doesn't exist.", job));
-        } 
-
-        if (response.getStatusCode().is5xxServerError()) {
-            throw new RuntimeException("Internal Server Error");
-        }
-
-        JsonNode json = response.getBody();
         return new JobInfo(
             json.path("name").asText(), 
             json.path("description").asText(), 

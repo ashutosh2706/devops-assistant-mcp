@@ -24,35 +24,55 @@ public class BuildTools {
         description = "Returns the last build info for a given jenkins job"
     )
     public BuildInfo lastBuildInfo(@ToolParam(description = "Job name") String job) {
-
         return jenkinsService.getBuildInfo(job,"lastBuild");
-
-//        try {
-//            return jenkinsService.getBuildInfo(job,"lastBuild");
-//        }
-//        catch (Exception e) {
-//            e.printStackTrace();
-//        }
-//
-//        return null;
     }
 
+    @Tool(
+            name = "buildInfo",
+            description = "Returns the build info for a specific build number of a given jenkins job"
+    )
     public BuildInfo buildInfo(@ToolParam(description = "Job name") String job, @ToolParam(description = "Build number") String buildNumber) {
-        logger.debug("Tools call made to buildInfo");
         return jenkinsService.getBuildInfo(job, buildNumber);
     }
 
+    @Tool(
+            name = "triggerBuild",
+            description = "Trigger build of a given jenkins job"
+    )
     public String triggerBuild(@ToolParam(description = "Job name") String job) {
-        logger.debug("Tools call made to triggerBuild");
         return jenkinsService.triggerBuild(job);
     }
 
-    public void abortBuild(@ToolParam(description = "Job name") String job) {}
+    @Tool(
+            name = "abortBuild",
+            description = "Abort ongoing build (if any) of a given jenkins job"
+    )
+    public String abortBuild(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.abortBuild(job);
+    }
 
-    public void lastSuccessfulBuild(@ToolParam(description = "Job name") String job) {}
+    @Tool(
+            name = "lastSuccessfulBuildInfo",
+            description = "Returns the build information for the last successful build (if any) for a given jenkins job"
+    )
+    public BuildInfo lastSuccessfulBuildInfo(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.lastSuccessfulBuild(job);
+    }
 
-    public void lastFailedBuild(@ToolParam(description = "Job name") String job) {}
+    @Tool(
+            name = "lastFailedBuildInfo",
+            description = "Returns the build information for the last failed build (if any) for a given jenkins job"
+    )
+    public BuildInfo lastFailedBuildInfo(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.lastFailedBuild(job);
+    }
 
-    public void lastCompletedBuild(@ToolParam(description = "Job name") String job) {}
+    @Tool(
+            name = "lastCompletedBuildInfo",
+            description = "Returns the build information for the last completed build (if any) for a given jenkins job"
+    )
+    public BuildInfo lastCompletedBuildInfo(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.lastCompletedBuild(job);
+    }
 
 }

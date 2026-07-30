@@ -29,7 +29,7 @@ public class JenkinsClient {
             .build();
     }
 
-    public JsonNode getRequest(String uri) {
+    private JsonNode getRequest(String uri) {
         try {
             return restClient.get()
                     .uri(uri)
@@ -64,7 +64,7 @@ public class JenkinsClient {
     }
 
 
-    public void postRequest(String uri, MultiValueMap<String, String> buildParams) {
+    private void postRequest(String uri, MultiValueMap<String, String> buildParams) {
         try {
             if (buildParams == null || buildParams.isEmpty()) {
                 restClient.post()
@@ -155,7 +155,7 @@ public class JenkinsClient {
             return;
         }
         postRequest(String.format("/job/%s/buildWithParameters", job), buildParams);
-        logger.debug("[{}] build triggered with build parameters.", job);
+        logger.debug("[{}] build triggered with parameters.", job);
     }
 
     public void abortJob(String job) {
