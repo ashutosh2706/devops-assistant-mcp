@@ -1,0 +1,58 @@
+*********************************
+*   Initialize the MCP Server   *
+*********************************
+
+
+curl --location 'http://localhost:8080/mcp' \
+--header 'Accept: application/json, text/event-stream' \
+--header 'Content-Type: application/json' \
+--data '{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": {
+      "name": "postman",
+      "version": "1.0"
+    }
+  }
+}'
+
+*********************************
+*        List All Tools         *
+*********************************
+
+curl --location 'http://localhost:8080/mcp' \
+--header 'Accept: application/json, text/event-stream' \
+--header 'mcp-session-id: <session-id-token>' \
+--header 'Content-Type: application/json' \
+--data '{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/list",
+  "params": {}
+}'
+
+
+*********************************
+*    Invoke Tool with param     *
+*********************************
+
+
+curl --location 'http://localhost:8080/mcp' \
+--header 'Accept: application/json, text/event-stream' \
+--header 'mcp-session-id: <session-id-token>' \
+--header 'Content-Type: application/json' \
+--data '{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "lastBuildInfo",
+    "arguments": {
+      "job": "test-pipeline"
+    }
+  }
+}'
