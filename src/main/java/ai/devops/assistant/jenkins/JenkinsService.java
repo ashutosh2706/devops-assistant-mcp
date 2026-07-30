@@ -1,5 +1,6 @@
 package ai.devops.assistant.jenkins;
 
+import ai.devops.assistant.jenkins.model.BuildState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -67,29 +68,13 @@ public class JenkinsService {
         );
     }
 
-    public BuildInfo lastSuccessfulBuild(String job) {
+
+    public BuildInfo getBuildState(String job, BuildState buildState) {
         JobInfo jobInfo = getJobInfo(job);
-        int lastSuccessfulBuildNumber = jobInfo.lastSuccessfulBuildNumber();
-        return lastSuccessfulBuildNumber == 0 ?
-                emptyBuildInfo(jobInfo) :
-                getBuildInfo(job, String.valueOf(lastSuccessfulBuildNumber));
+        int buildStateNumber = buildState.getBuildStateNumber(jobInfo);
+        return buildStateNumber == 0 ? emptyBuildInfo(jobInfo) : getBuildInfo(job, String.valueOf(buildStateNumber));
     }
 
-    public BuildInfo lastFailedBuild(String job) {
-        JobInfo jobInfo = getJobInfo(job);
-        int lastFailedBuildNumber = jobInfo.lastFailedBuildNumber();
-        return lastFailedBuildNumber == 0 ?
-                emptyBuildInfo(jobInfo) :
-                getBuildInfo(job, String.valueOf(lastFailedBuildNumber));
-    }
-
-    public BuildInfo lastCompletedBuild(String job) {
-        JobInfo jobInfo = getJobInfo(job);
-        int lastCompletedBuildNumber = jobInfo.lastCompletedBuildNumber();
-        return lastCompletedBuildNumber == 0 ?
-                emptyBuildInfo(jobInfo) :
-                getBuildInfo(job, String.valueOf(lastCompletedBuildNumber));
-    }
 
     public JobInfo getJobInfo(String job) {
         JsonNode json = jenkinsClient.getJobInfo(

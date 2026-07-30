@@ -1,14 +1,22 @@
 package ai.devops.assistant.jenkins.tools;
 
+import ai.devops.assistant.jenkins.model.BuildState;
+import ai.devops.assistant.jenkins.model.JobInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.ai.tool.execution.ToolExecutionException;
 import org.springframework.stereotype.Component;
 
 import ai.devops.assistant.jenkins.JenkinsService;
 import ai.devops.assistant.jenkins.model.BuildInfo;
 
+
+/**
+ * Spring Managed Component.
+ * Throws ToolExecutionException for custom runtime exceptions
+ */
 @Component
 public class BuildTools {
     
@@ -52,11 +60,20 @@ public class BuildTools {
     }
 
     @Tool(
+            name = "firstBuildInfo",
+            description = "Returns the first build information for a given jenkins job"
+    )
+    public BuildInfo firstBuildInfo(@ToolParam(description = "Job name") String job) {
+        JobInfo jobInfo = jenkinsService.getJobInfo(job);
+        return jenkinsService.getBuildInfo(job, String.valueOf(jobInfo.firstBuildNumber()));
+    }
+
+    @Tool(
             name = "lastSuccessfulBuildInfo",
             description = "Returns the build information for the last successful build (if any) for a given jenkins job"
     )
     public BuildInfo lastSuccessfulBuildInfo(@ToolParam(description = "Job name") String job) {
-        return jenkinsService.lastSuccessfulBuild(job);
+        return jenkinsService.getBuildState(job, BuildState.SUCCESSFUL);
     }
 
     @Tool(
@@ -64,7 +81,7 @@ public class BuildTools {
             description = "Returns the build information for the last failed build (if any) for a given jenkins job"
     )
     public BuildInfo lastFailedBuildInfo(@ToolParam(description = "Job name") String job) {
-        return jenkinsService.lastFailedBuild(job);
+        return jenkinsService.getBuildState(job, BuildState.FAILED);
     }
 
     @Tool(
@@ -72,7 +89,30 @@ public class BuildTools {
             description = "Returns the build information for the last completed build (if any) for a given jenkins job"
     )
     public BuildInfo lastCompletedBuildInfo(@ToolParam(description = "Job name") String job) {
-        return jenkinsService.lastCompletedBuild(job);
+        return jenkinsService.getBuildState(job, BuildState.COMPLETED);
     }
 
+    @Tool(
+            name = "lastStableBuildInfo",
+            description = "Returns the build information for the last stable build (if any) for a given jenkins job"
+    )
+    public BuildInfo lastStableBuildInfo(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.getBuildState(job, BuildState.STABLE);
+    }
+
+    @Tool(
+            name = "lastUnStableBuildInfo",
+            description = "Returns the build information for the last unstable build (if any) for a given jenkins job"
+    )
+    public BuildInfo lastUnStableBuildInfo(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.getBuildState(job, BuildState.UNSTABLE);
+    }
+
+    @Tool(
+            name = "lastUnSuccessfulBuildInfo",
+            description = "Returns the build information for the last unsuccessful build (if any) for a given jenkins job"
+    )
+    public BuildInfo lastUnSuccessfulBuildInfo(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.getBuildState(job, BuildState.UNSUCCESSFUL);
+    }
 }
