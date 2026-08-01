@@ -1,12 +1,16 @@
 package ai.devops.assistant.jenkins.tools;
 
+import ai.devops.assistant.jenkins.model.Computer;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import ai.devops.assistant.jenkins.JenkinsService;
 
+import java.util.List;
+
 @Component
 public class AgentTools {
-    
 
     private final JenkinsService jenkinsService;
 
@@ -14,11 +18,19 @@ public class AgentTools {
         this.jenkinsService = jenkinsService;
     }
 
-    public void listAgents() {}
+    @Tool(
+            name = "listAgents",
+            description = "Lists all Agents (Nodes) configured in jenkins and their information."
+    )
+    public List<Computer.Info> listAgents() {
+        return jenkinsService.listAllAgents();
+    }
 
-    public void agentInfo(String agent) {}
-
-    public void offlineAgents() {}
-
-    public void onlineAgents() {}
+    @Tool(
+            name = "agentInfo",
+            description = "Returns the information for a given Agent (Node) which is configured in jenkins."
+    )
+    public Computer.MonitorData agentInfo(@ToolParam(description = "Agent (Node) name") String agentName) {
+        return jenkinsService.getAgentInfo(agentName);
+    }
 }

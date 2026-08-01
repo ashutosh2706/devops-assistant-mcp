@@ -6,11 +6,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
-import org.springframework.ai.tool.execution.ToolExecutionException;
 import org.springframework.stereotype.Component;
 
 import ai.devops.assistant.jenkins.JenkinsService;
 import ai.devops.assistant.jenkins.model.BuildInfo;
+
+import java.util.List;
 
 
 /**
@@ -57,6 +58,17 @@ public class BuildTools {
     )
     public String abortBuild(@ToolParam(description = "Job name") String job) {
         return jenkinsService.abortBuild(job);
+    }
+
+    @Tool(
+            name = "jobBuildHistory",
+            description = "Returns the build history for a given jenkins job. Retrieves the most recent builds in descending order (newest first). The optional limit parameter specifies the maximum number of builds to return. If omitted, the default is 15."
+    )
+    public List<BuildInfo> jobBuildHistory(
+            @ToolParam(description = "Job name") String job,
+            @ToolParam(description = "History limit", required = false) Integer limit
+    ) {
+        return jenkinsService.getJobBuildHistory(job, limit);
     }
 
     @Tool(

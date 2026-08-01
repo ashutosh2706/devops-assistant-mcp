@@ -64,9 +64,9 @@ public class JenkinsClient {
     }
 
 
-    private void postRequest(String uri, MultiValueMap<String, String> buildParams) {
+    private void postRequest(String uri, MultiValueMap<String, String> params) {
         try {
-            if (buildParams == null || buildParams.isEmpty()) {
+            if (params == null || params.isEmpty()) {
                 restClient.post()
                         .uri(uri)
                         .retrieve()
@@ -75,7 +75,7 @@ public class JenkinsClient {
                 restClient.post()
                         .uri(uri)
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .body(buildParams)
+                        .body(params)
                         .retrieve()
                         .toBodilessEntity();
             }
@@ -131,13 +131,21 @@ public class JenkinsClient {
         return getRequest(String.format("/job/%s/%s/consoleText", jobName, buildNumber));
     }
 
-    public JsonNode getBuildHistory(String jobName, int limit) {
-        limit = Math.max(1, Math.min(30, limit));
-        String query = String.format("builds[number,url,id,result,timestamp,duration]{,%s}", limit);
+    public JsonNode getJobBuildHistory(String jobName, int limit) {
+        limit = Math.max(1, Math.min(15, limit));
+        String query = String.format("builds[number,url,id,result,timestamp,duration,inProgress,nextBuild[number],previousBuild[number]]{,%s}", limit);
         return getJobInfo(jobName, query);
     }
 
-    public JsonNode getBuildParameters(String job) {
+    public String getJobConfigXML(String job) {
+        getRequest(String.format("/job/%s/api/json", job));  // preflight check. this will throw if any exception occurs
+        return restClient.get()
+                .uri("/job/{job}/config.xml", job)
+                .retrieve()
+                .body(String.class);
+    }
+
+    public JsonNode getJobBuildParameters(String job) {
         JsonNode root = getJobInfo(job);
         for (var node: root.path("property")) {
             if (node.path("_class").asText().equals(FieldProperties.PARAMETERS_DEFINITION)) {
@@ -165,23 +173,38 @@ public class JenkinsClient {
         logger.debug("Job [{}] aborted.", job);
     }
 
+    public void disableJob(String job) {
+        postRequest(String.format("/job/%s/disable", job), null);
+        logger.debug("Job [{}] disabled.", job);
+    }
+
+    public void enableJob(String job) {
+        postRequest(String.format("/job/%s/enable", job), null);
+        logger.debug("Job [{}] enabled.", job);
+    }
+
     public JsonNode listAllQueued() {
         return getRequest("/queue/api/json?tree=items[id,task[name,url],why,blocked,stuck,inQueueSince]");
     }
 
     public JsonNode getQueuedItem(String queueId) {
-        return getRequest(String.format("/queue/item/%s/api/json", queueId));
+        return getRequest(String.format("/queue/item/%s/api/json?tree=executable", queueId));
     }
 
     // 204 on success, 500 if not building
     public void cancelQueuedItem(String queueId) {
-        // handle the check in service class if the build is running
-        // JsonNode queuedItem = getQueuedItem(queueId).getBody();
-        // if (queuedItem.get("executable") != null) {
-        //     logger.debug("QueueId [{}] is building.", queueId);
-        //     return false;
-        // }
         postRequest(String.format("/queue/cancelItem?id=%s", queueId), null);
+    }
+
+    public JsonNode listAllAgents() {
+        String uri = "/computer/api/json?tree=computer[displayName,assignedLabels[name],description,offline,idle,numExecutors,offlineCauseReason]";
+        return getRequest(uri);
+    }
+
+    public JsonNode agentInfo(String agent) {
+        String tree = "displayName,assignedLabels[name],description,offline,idle,numExecutors,offlineCauseReason,executors[currentExecutable[fullDisplayName,url]],monitorData[*]";
+        String uri = String.format("/computer/%s/api/json?tree=%s", agent, tree);
+        return getRequest(uri);
     }
 
     /*

@@ -1,8 +1,14 @@
 package ai.devops.assistant.jenkins.tools;
 
+import ai.devops.assistant.jenkins.model.BuildParam;
+import ai.devops.assistant.jenkins.model.JobInfo;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import ai.devops.assistant.jenkins.JenkinsService;
+
+import java.util.List;
 
 @Component
 public class JobTools {
@@ -13,15 +19,48 @@ public class JobTools {
         this.jenkinsService = jenkinsService;
     }
 
-
     public void listJobs() {}
 
-    public void jobInfo() {}
+    @Tool(
+            name = "jobInfo",
+            description = "Returns the complete information for a given jenkins job"
+    )
+    public JobInfo jobInfo(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.getJobInfo(job);
+    }
 
-    public void jobConfig() {}
+    @Tool(
+            name = "jobConfigXML",
+            description = "Returns the complete Jenkins config.xml for the specified job. " +
+                    "Use this to inspect or analyze the full job configuration, including pipeline definition, " +
+                    "SCM settings, triggers, parameters, build steps, publishers, and plugin-specific configuration."
+    )
+    public String jobConfigXML(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.getJobConfig(job);
+    }
 
-    public void disableJob() {}
+    @Tool(
+            name = "jobBuildParams",
+            description = "Returns a list of the build parameters configured in the given jenkins job."
+    )
+    public List<BuildParam> jobBuildParams(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.getJobBuildParameters(job);
+    }
 
-    public void enableJob() {}
+    @Tool(
+            name = "disableJob",
+            description = "Disable a given jenkins job. This marks the job as disabled, preventing new builds from being triggered."
+    )
+    public String disableJob(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.disableJob(job);
+    }
+
+    @Tool(
+            name = "enableJob",
+            description = "Enable a given jenkins job. This marks the job as enabled, allowing new builds to be triggered."
+    )
+    public String enableJob(@ToolParam(description = "Job name") String job) {
+        return jenkinsService.enableJob(job);
+    }
 
 }
