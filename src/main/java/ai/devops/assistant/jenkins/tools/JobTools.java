@@ -19,7 +19,13 @@ public class JobTools {
         this.jenkinsService = jenkinsService;
     }
 
-    public void listJobs() {}
+    @Tool(
+            name = "listAllJobs",
+            description = "Returns a list of all the jenkins jobs present on the jenkins server. This list can be very long depending on the number of jenkins jobs present."
+    )
+    public void listAllJobs() {
+        throw new RuntimeException("501 NOT IMPLEMENTED");
+    }
 
     @Tool(
             name = "jobInfo",

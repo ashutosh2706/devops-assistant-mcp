@@ -1,6 +1,16 @@
 package ai.devops.assistant.jenkins;
 
-import ai.devops.assistant.jenkins.model.*;
+import ai.devops.assistant.jenkins.model.BuildState;
+import ai.devops.assistant.jenkins.model.BuildInfo;
+import ai.devops.assistant.jenkins.model.BuildRequest;
+import ai.devops.assistant.jenkins.model.BuildParam;
+import ai.devops.assistant.jenkins.model.CauseAction;
+import ai.devops.assistant.jenkins.model.Computer;
+import ai.devops.assistant.jenkins.model.HealthReport;
+import ai.devops.assistant.jenkins.model.JobInfo;
+import ai.devops.assistant.jenkins.model.PipelineStage;
+import ai.devops.assistant.jenkins.model.QueueItem;
+import ai.devops.assistant.jenkins.util.LogProcessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -171,10 +181,80 @@ public class JenkinsService {
     public String cancelQueuedItem(String queueId) {
         JsonNode node = jenkinsClient.getQueuedItem(queueId);
         if (node.get("executable") != null) {
-            return String.format("Job with queueId [%s] has already started building.", queueId);
+            return String.format("Job with queueId [%s] has started building. Cancel not allowed", queueId);
         }
         jenkinsClient.cancelQueuedItem(queueId);
         return String.format("Job in queue with queueId [%s] was cancelled.", queueId);
+    }
+
+    // provide proper description that empty list will be returned for non-pipeline jobs
+    public List<PipelineStage> getPipelineStages(String job, Integer buildNumber) {
+        JsonNode node = jenkinsClient.getJobInfo(job, "_class");
+        List<PipelineStage> pipelineStages = new ArrayList<>();
+        if (!node.path("_class").asText().equals(FieldProperties.WF_CLASS)) {
+            logger.error("Job {} is not a pipeline", job);
+            return pipelineStages;
+        }
+        node = jenkinsClient.getPipelineStages(job, buildNumber);
+        node.path("stages").forEach(stage -> {
+            PipelineStage pipelineStage = new PipelineStage(
+                    stage.path("id").asText(),
+                    stage.path("name").asText(),
+                    stage.path("status").asText(),
+                    stage.path("startTimeMillis").asLong(),
+                    stage.path("durationMillis").asLong(),
+                    stage.path("pauseDurationMillis").asLong(),
+                    null
+            );
+            pipelineStages.add(pipelineStage);
+        });
+        return pipelineStages;
+    }
+
+    public PipelineStage failedPipelineStage(String job, Integer buildNumber) {
+        JsonNode node = jenkinsClient.getJobInfo(job, "_class");
+        if (!node.path("_class").asText().equals(FieldProperties.WF_CLASS)) {
+            logger.error("Jenkins job {} is not a pipeline", job);
+            return null;
+        }
+
+        node = jenkinsClient.getPipelineStages(job, buildNumber);
+        for(var stage: node.path("stages")) {
+            if (stage.path("status").asText().equalsIgnoreCase("failed")) {
+                return new PipelineStage(
+                        stage.path("id").asText(),
+                        stage.path("name").asText(),
+                        stage.path("status").asText(),
+                        stage.path("startTimeMillis").asLong(),
+                        stage.path("durationMillis").asLong(),
+                        stage.path("pauseDurationMillis").asLong(),
+                        stage.path("error").path("type").asText() + " : " + stage.path("error").path("message").asText()
+                );
+            }
+        }
+        return new PipelineStage(
+                node.path("id").asText(),
+                "No Failure Stages in Pipeline",
+                node.path("status").asText(),
+                node.path("startTimeMillis").asLong(),
+                node.path("durationMillis").asLong(),
+                node.path("pauseDurationMillis").asLong(),
+                null
+        );
+    }
+
+    public String consoleLogText(String job, String buildNumber) {
+        String rawText = jenkinsClient.getBuildConsoleLog(job, buildNumber);
+        String processedLog = LogProcessor.pipeline()
+                .input(rawText)
+                .filterJenkinsAnnotation()
+                .removeMarkers()
+                .suppressNoise()
+                .collapseBlankLines()
+                .collapseDuplicateLines()
+                .process();
+        logger.trace("Processed Log: {}", processedLog);
+        return processedLog;
     }
 
     public List<Computer.Info> listAllAgents() {
@@ -240,10 +320,10 @@ public class JenkinsService {
         return new Computer.MonitorData(
                 info,
                 executorList,
-                String.format("%s GiB", String.valueOf(avlMem)),
-                String.format("%s GiB", String.valueOf(totalMem)),
-                String.format("%s GiB", String.valueOf(avlDisk)),
-                String.format("%s GiB", String.valueOf(totalDisk)),
+                String.format("%s GiB", avlMem),
+                String.format("%s GiB", totalMem),
+                String.format("%s GiB", avlDisk),
+                String.format("%s GiB", totalDisk),
                 arch
         );
     }

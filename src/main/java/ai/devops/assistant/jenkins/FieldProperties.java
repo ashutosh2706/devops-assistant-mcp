@@ -19,4 +19,6 @@ public final class FieldProperties {
         public static final String ARCH = "hudson.node_monitors.ArchitectureMonitor";
         public static final String CLOCK = "hudson.node_monitors.ClockMonitor";
     }
+
+    public static final String WF_CLASS = "org.jenkinsci.plugins.workflow.job.WorkflowJob";
 }

@@ -10,6 +10,8 @@ import org.springframework.web.client.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import ai.devops.assistant.jenkins.config.JenkinsConfig;
 
+import java.util.function.Supplier;
+
 @Component
 public class JenkinsClient {
     
@@ -29,14 +31,10 @@ public class JenkinsClient {
             .build();
     }
 
-    private JsonNode getRequest(String uri) {
+    private <T> T execute(Supplier<T> supplier) {
         try {
-            return restClient.get()
-                    .uri(uri)
-                    .retrieve()
-                    .body(JsonNode.class);
+            return supplier.get();
         } catch (HttpClientErrorException.NotFound e) {
-            logger.error("404 Not Found. Request Uri: {}{}", BASE_URL, uri);
             throw new RuntimeException("[404 NOT FOUND] Requested resource was not found.");
         } catch (HttpClientErrorException.Unauthorized e) {
             logger.error("401 Unauthorized. Request is not authorized.");
@@ -52,7 +50,7 @@ public class JenkinsClient {
             throw new RuntimeException("[503 SERVICE UNAVAILABLE] Jenkins service is unavailable.");
         } catch (ResourceAccessException e) {
             logger.error("Connection refused.");
-            throw new RuntimeException("[ERR CONNECTION REFUSED]. Jenkins server refused connection.");
+            throw new RuntimeException("[ERROR: CONNECTION REFUSED]. Jenkins server refused connection.");
             // Connection refused, timeout, DNS, SSL
         } catch (HttpMessageConversionException e) {
             logger.error("Message Conversion Failed. Invalid response format.");
@@ -63,47 +61,30 @@ public class JenkinsClient {
         }
     }
 
+    private JsonNode getRequest(String uri) {
+        return execute(() -> restClient.get()
+                .uri(uri)
+                .retrieve()
+                .body(JsonNode.class)
+        );
+    }
+
 
     private void postRequest(String uri, MultiValueMap<String, String> params) {
-        try {
-            if (params == null || params.isEmpty()) {
-                restClient.post()
-                        .uri(uri)
-                        .retrieve()
-                        .toBodilessEntity();
-            } else {
-                restClient.post()
-                        .uri(uri)
-                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .body(params)
-                        .retrieve()
-                        .toBodilessEntity();
-            }
-
-        } catch (HttpClientErrorException.NotFound e) {
-            logger.error("404 Not Found. Request Uri: {}{}", BASE_URL, uri);
-            throw new RuntimeException("[404 NOT FOUND] Requested resource was not found.");
-        } catch (HttpClientErrorException.Unauthorized e) {
-            logger.error("401 Unauthorized. Request is not authorized.");
-            throw new RuntimeException("[401 UNAUTHORIZED] Request unauthorized.");
-        } catch (HttpClientErrorException.Forbidden e) {
-            logger.error("403 Forbidden. User has insufficient access or privilege to perform this action.");
-            throw new RuntimeException("[403 FORBIDDEN] Insufficient user access or privilege");
-        } catch (HttpServerErrorException.InternalServerError e) {
-            logger.error("500 Internal Server Error.");
-            throw new RuntimeException("[500 INTERNAL SERVER ERROR] An error Occurred");
-        } catch (HttpServerErrorException.ServiceUnavailable e) {
-            logger.error("503 Service Unavailable.");
-            throw new RuntimeException("[503 SERVICE UNAVAILABLE] Jenkins service is unavailable.");
-        } catch (ResourceAccessException e) {
-            logger.error("Connection refused.");
-            throw new RuntimeException("[ERR CONNECTION REFUSED]. Jenkins server refused connection.");
-        } catch (HttpMessageConversionException e) {
-            logger.error("Message Conversion Failed. Invalid response format.");
-            throw new RuntimeException("Message Conversion Failed. Invalid response format");
-        } catch (RestClientException e) {
-            logger.error("RestClient Failure.");
-            throw new RuntimeException("RestClient Failure");
+        if (params == null || params.isEmpty()) {
+            execute(() -> restClient.post()
+                    .uri(uri)
+                    .retrieve()
+                    .toBodilessEntity()
+            );
+        } else {
+            execute(() -> restClient.post()
+                    .uri(uri)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(params)
+                    .retrieve()
+                    .toBodilessEntity()
+            );
         }
     }
 
@@ -127,8 +108,12 @@ public class JenkinsClient {
         return getRequest(String.format("/job/%s/%s/api/json?tree=%s", jobName, buildNumber, queryParams));
     }
 
-    public JsonNode getBuildConsoleLog(String jobName, String buildNumber) {
-        return getRequest(String.format("/job/%s/%s/consoleText", jobName, buildNumber));
+    public String getBuildConsoleLog(String jobName, String buildNumber) {
+        return execute(() -> restClient.get()
+                .uri("/job/{job}/{build}/consoleText", jobName, buildNumber)
+                .retrieve()
+                .body(String.class)
+        );
     }
 
     public JsonNode getJobBuildHistory(String jobName, int limit) {
@@ -207,9 +192,9 @@ public class JenkinsClient {
         return getRequest(uri);
     }
 
-    /*
-    TODO: add global search query /search?q={}
-    */
+    public JsonNode getPipelineStages(String job, Integer buildNumber) {
+        return getRequest(String.format("job/%s/%s/wfapi/describe", job, buildNumber));
+    }
 
     private boolean isParameterDefinitionsPresent(JsonNode rootNode) {
         if (rootNode.isArray()) {

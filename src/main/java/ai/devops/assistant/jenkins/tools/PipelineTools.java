@@ -1,13 +1,17 @@
 package ai.devops.assistant.jenkins.tools;
 
+import ai.devops.assistant.jenkins.model.PipelineStage;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import ai.devops.assistant.jenkins.JenkinsService;
 
+import java.util.List;
+
 /**
- * Utilizes wfapi for providing more rich and contextful information to llm.
- * Specifically for pipelines
- * TODO: since both jobTool and pipeline tool is exposed, how llm will distinguish which tool to call.
+ * Utilizes jenkins wfapi for providing more rich and contextful information to llm about pipeline jobs.
+ * This api is Specifically for pipelines.
  */
 @Component
 public class PipelineTools {
@@ -18,9 +22,31 @@ public class PipelineTools {
         this.jenkinsService = jenkinsService;
     }
 
-    public void pipelineStages(String job) {}
+    @Tool(
+            name = "pipelineStages",
+            description = "Returns the stages for a specific build of a Jenkins Pipeline job, including each stage's name, status, duration, and execution details. " +
+                    "This tool only supports Pipeline jobs. If the specified job is not a Pipeline job, an empty list is returned."
+    )
+    public List<PipelineStage> pipelineStages(
+            @ToolParam(description = "Jenkins job name") String job,
+            @ToolParam(description = "Build number of the pipeline run") Integer buildNumber
+    ) {
+        return jenkinsService.getPipelineStages(job, buildNumber);
+    }
 
-    public void pipelineArtifacts(String job) {}
+    @Tool(
+            name = "failedPipelineStage",
+            description = "Returns the information for the first failed pipeline stage (if any) for a given build number of a jenkins job. " +
+                    "Returns null if the given jenkins job is not a pipeline style job."
+    )
+    public PipelineStage failedPipelineStage(
+            @ToolParam(description = "Jenkins job name") String job,
+            @ToolParam(description = "Build Number for the jenkins job") Integer buildNumber
+    ) {
+        return jenkinsService.failedPipelineStage(job, buildNumber);
+    }
 
-    public void pipelineStageLogs(String job, String stage) {}
+    public void pipelineArtifacts(String job) {
+        throw new RuntimeException("501 NOT IMPLEMENTED");
+    }
 }
