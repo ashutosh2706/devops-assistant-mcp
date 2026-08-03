@@ -312,7 +312,7 @@ public class JenkinsService {
         JsonNode swapData = agentInfo.path(FieldProperties.MONITOR_DATA).path(FieldProperties.MonitorDataProperties.SWAP);
         JsonNode diskData = agentInfo.path(FieldProperties.MONITOR_DATA).path(FieldProperties.MonitorDataProperties.DISK);
         double avlMem = bytesToGiB(swapData.path("availablePhysicalMemory").asLong());
-        double totalMem = bytesToGiB(swapData.path("availablePhysicalMemory").asLong());
+        double totalMem = bytesToGiB(swapData.path("totalPhysicalMemory").asLong());
         double avlDisk = bytesToGiB(diskData.path("size").asLong());
         double totalDisk = bytesToGiB(diskData.path("totalSize").asLong());
         String arch = agentInfo.path(FieldProperties.MONITOR_DATA).path(FieldProperties.MonitorDataProperties.ARCH).asText();
@@ -329,6 +329,7 @@ public class JenkinsService {
     }
 
     private double bytesToGiB(long bytes) {
-        return bytes / (1024.0 * 1024 * 1024);
+        double gib = bytes / (1024.0 * 1024 * 1024);
+        return Math.round(gib * 10.0) / 10.0;
     }
 }
