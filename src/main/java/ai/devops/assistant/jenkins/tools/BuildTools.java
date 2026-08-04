@@ -49,7 +49,7 @@ public class BuildTools {
     )
     public BuildInfo buildInfo(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job,
             @NotBlank(message = "Invalid build number")
             @Min(value = 1, message = "Build number must be positive and > 0")
@@ -64,7 +64,7 @@ public class BuildTools {
     )
     public String triggerBuild(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job
     ) {
         return jenkinsService.triggerBuild(job);
@@ -76,7 +76,7 @@ public class BuildTools {
     )
     public String abortBuild(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job
     ) {
         return jenkinsService.abortBuild(job);
@@ -88,9 +88,9 @@ public class BuildTools {
     )
     public List<BuildInfo> jobBuildHistory(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job,
-            @Min(1)
+            @Min(value = 1, message = "Limit value must be positive and > 0")
             @ToolParam(description = "History limit", required = false) Integer limit
     ) {
         return jenkinsService.getJobBuildHistory(job, limit);
@@ -102,7 +102,7 @@ public class BuildTools {
     )
     public BuildInfo firstBuildInfo(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job
     ) {
         JobInfo jobInfo = jenkinsService.getJobInfo(job);
@@ -115,7 +115,7 @@ public class BuildTools {
     )
     public BuildInfo lastSuccessfulBuildInfo(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job
     ) {
         return jenkinsService.getBuildState(job, BuildState.SUCCESSFUL);
@@ -127,7 +127,7 @@ public class BuildTools {
     )
     public BuildInfo lastFailedBuildInfo(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.FAILED);
     }
@@ -138,7 +138,7 @@ public class BuildTools {
     )
     public BuildInfo lastCompletedBuildInfo(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.COMPLETED);
     }
@@ -149,7 +149,7 @@ public class BuildTools {
     )
     public BuildInfo lastStableBuildInfo(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.STABLE);
     }
@@ -160,7 +160,7 @@ public class BuildTools {
     )
     public BuildInfo lastUnStableBuildInfo(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.UNSTABLE);
     }
@@ -171,7 +171,7 @@ public class BuildTools {
     )
     public BuildInfo lastUnSuccessfulBuildInfo(
             @NotBlank
-            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.UNSUCCESSFUL);
     }

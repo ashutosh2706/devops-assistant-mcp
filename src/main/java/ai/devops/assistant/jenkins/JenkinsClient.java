@@ -113,11 +113,17 @@ public class JenkinsClient {
     }
 
     public String getBuildConsoleLog(String jobName, String buildNumber) {
+        String uri = String.format("/job/%s/%s/consoleText", jobName, buildNumber);
+        logger.debug("[getBuildConsoleLog] Uri: {}", uri);
         return execute(() -> restClient.get()
-                .uri("/job/{job}/{build}/consoleText", jobName, buildNumber)
+                .uri(uri)
                 .retrieve()
                 .body(String.class)
         );
+    }
+
+    public JsonNode getFolderContents(String folder) {
+        return getRequest(String.format("/job/%s/api/json", folder));
     }
 
     public JsonNode getJobBuildHistory(String jobName, int limit) {
@@ -138,8 +144,10 @@ public class JenkinsClient {
 
     public String getJobConfigXML(String job) {
         getRequest(String.format("/job/%s/api/json", job));  // preflight check. this will throw if any exception occurs
+        String uri = String.format("/job/%s/config.xml", job);
+        logger.debug("[getJobConfigXML] Uri: {}", uri);
         return restClient.get()
-                .uri("/job/{job}/config.xml", job)
+                .uri(uri)
                 .retrieve()
                 .body(String.class);
     }
@@ -186,12 +194,12 @@ public class JenkinsClient {
         return getRequest("/queue/api/json?tree=items[id,task[name,url],why,blocked,stuck,inQueueSince]");
     }
 
-    public JsonNode getQueuedItem(String queueId) {
+    public JsonNode getQueuedItem(Integer queueId) {
         return getRequest(String.format("/queue/item/%s/api/json?tree=executable", queueId));
     }
 
     // 204 on success, 500 if not building
-    public void cancelQueuedItem(String queueId) {
+    public void cancelQueuedItem(Integer queueId) {
         postRequest(String.format("/queue/cancelItem?id=%s", queueId), null);
     }
 

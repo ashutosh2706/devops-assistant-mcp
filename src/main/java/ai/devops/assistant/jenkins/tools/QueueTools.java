@@ -1,6 +1,8 @@
 package ai.devops.assistant.jenkins.tools;
 
 import ai.devops.assistant.jenkins.model.QueueItem;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -30,7 +32,10 @@ public class QueueTools {
             name = "cancelQueuedItem",
             description = "Cancel a job which is waiting in queue by its queueId. If the job has already started building, this will have no effect."
     )
-    public String cancelQueuedItem(@ToolParam(description = "QueueId of the job waiting in queue") String queueId) {
+    public String cancelQueuedItem(
+            @NotBlank
+            @Positive(message = "QueueId must be positive and non-zero")
+            @ToolParam(description = "QueueId of the job waiting in queue") Integer queueId) {
         return jenkinsService.cancelQueuedItem(queueId);
     }
 

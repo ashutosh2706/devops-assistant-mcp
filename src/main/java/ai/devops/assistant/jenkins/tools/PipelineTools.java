@@ -1,6 +1,9 @@
 package ai.devops.assistant.jenkins.tools;
 
 import ai.devops.assistant.jenkins.model.PipelineStage;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -24,11 +27,17 @@ public class PipelineTools {
 
     @Tool(
             name = "pipelineStages",
-            description = "Returns the stages for a specific build of a Jenkins Pipeline job, including each stage's name, status, duration, and execution details. " +
-                    "This tool only supports Pipeline jobs. If the specified job is not a Pipeline job, an empty list is returned."
+            description = """
+                    Returns the stages for a specific build of a Jenkins Pipeline job, including each stage's name, status, duration, and execution details.
+                    This tool only supports Pipeline jobs. If the specified job is not a Pipeline job, an empty list is returned.
+                    """
     )
     public List<PipelineStage> pipelineStages(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Jenkins job name") String job,
+            @NotBlank
+            @Positive(message = "Build number must be positive and non-zero")
             @ToolParam(description = "Build number of the pipeline run") Integer buildNumber
     ) {
         return jenkinsService.getPipelineStages(job, buildNumber);
@@ -36,11 +45,17 @@ public class PipelineTools {
 
     @Tool(
             name = "failedPipelineStage",
-            description = "Returns the information for the first failed pipeline stage (if any) for a given build number of a jenkins job. " +
-                    "Returns null if the given jenkins job is not a pipeline style job."
+            description = """
+                    Returns the information for the first failed pipeline stage (if any) for a given build number of a jenkins job.
+                    Returns null if the given jenkins job is not a pipeline style job.
+                    """
     )
     public PipelineStage failedPipelineStage(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
             @ToolParam(description = "Jenkins job name") String job,
+            @NotBlank
+            @Positive(message = "Build number must be positive and non-zero")
             @ToolParam(description = "Build Number for the jenkins job") Integer buildNumber
     ) {
         return jenkinsService.failedPipelineStage(job, buildNumber);

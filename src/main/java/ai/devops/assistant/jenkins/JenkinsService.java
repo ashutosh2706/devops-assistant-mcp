@@ -1,15 +1,6 @@
 package ai.devops.assistant.jenkins;
 
-import ai.devops.assistant.jenkins.model.BuildState;
-import ai.devops.assistant.jenkins.model.BuildInfo;
-import ai.devops.assistant.jenkins.model.BuildRequest;
-import ai.devops.assistant.jenkins.model.BuildParam;
-import ai.devops.assistant.jenkins.model.CauseAction;
-import ai.devops.assistant.jenkins.model.Computer;
-import ai.devops.assistant.jenkins.model.HealthReport;
-import ai.devops.assistant.jenkins.model.JobInfo;
-import ai.devops.assistant.jenkins.model.PipelineStage;
-import ai.devops.assistant.jenkins.model.QueueItem;
+import ai.devops.assistant.jenkins.model.*;
 import ai.devops.assistant.jenkins.util.LogProcessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -85,6 +76,22 @@ public class JenkinsService {
         return buildStateNumber == 0 ? emptyBuildInfo(jobInfo) : getBuildInfo(job, String.valueOf(buildStateNumber));
     }
 
+    public Folder.Info getFolderContents(String folderName) {
+        JsonNode root = jenkinsClient.getFolderContents(folderName);
+        List<Folder.Job> jobs = new ArrayList<>();
+        root.path("jobs").forEach(job -> {
+            jobs.add(new Folder.Job(
+                    job.path("name").asText(),
+                    job.path("url").asText()
+            ));
+        });
+        return new Folder.Info(
+                root.path("name").asText(),
+                root.path("url").asText(),
+                root.path("description").asText(),
+                jobs
+        );
+    }
 
     public JobInfo getJobInfo(String job) {
         JsonNode json = jenkinsClient.getJobInfo(
@@ -178,7 +185,7 @@ public class JenkinsService {
         return queueItems;
     }
 
-    public String cancelQueuedItem(String queueId) {
+    public String cancelQueuedItem(Integer queueId) {
         JsonNode node = jenkinsClient.getQueuedItem(queueId);
         if (node.get("executable") != null) {
             return String.format("Job with queueId [%s] has started building. Cancel not allowed", queueId);

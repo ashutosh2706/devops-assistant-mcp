@@ -1,6 +1,8 @@
 package ai.devops.assistant.jenkins.tools;
 
 import ai.devops.assistant.jenkins.model.Computer;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -30,7 +32,10 @@ public class AgentTools {
             name = "agentInfo",
             description = "Returns the information for a given Agent (Node) which is configured in jenkins."
     )
-    public Computer.MonitorData agentInfo(@ToolParam(description = "Agent (Node) name") String agentName) {
+    public Computer.MonitorData agentInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,20}$", message = "Invalid agent name")
+            @ToolParam(description = "Agent (Node) name") String agentName) {
         return jenkinsService.getAgentInfo(agentName);
     }
 }
