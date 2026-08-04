@@ -2,6 +2,9 @@ package ai.devops.assistant.jenkins.tools;
 
 import ai.devops.assistant.jenkins.model.BuildState;
 import ai.devops.assistant.jenkins.model.JobInfo;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
@@ -30,9 +33,13 @@ public class BuildTools {
 
     @Tool(
         name = "lastBuildInfo", 
-        description = "Returns the last build info for a given jenkins job"
+        description = "Returns the last build info for a given jenkins job."
     )
-    public BuildInfo lastBuildInfo(@ToolParam(description = "Job name") String job) {
+    public BuildInfo lastBuildInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._\\-/]{1,100}$", message = "Invalid job name")
+            @ToolParam(description = "Job name") String job
+    ) {
         return jenkinsService.getBuildInfo(job,"lastBuild");
     }
 
@@ -40,7 +47,14 @@ public class BuildTools {
             name = "buildInfo",
             description = "Returns the build info for a specific build number of a given jenkins job"
     )
-    public BuildInfo buildInfo(@ToolParam(description = "Job name") String job, @ToolParam(description = "Build number") String buildNumber) {
+    public BuildInfo buildInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job,
+            @NotBlank(message = "Invalid build number")
+            @Min(value = 1, message = "Build number must be positive and > 0")
+            @ToolParam(description = "Build number") String buildNumber
+    ) {
         return jenkinsService.getBuildInfo(job, buildNumber);
     }
 
@@ -48,7 +62,11 @@ public class BuildTools {
             name = "triggerBuild",
             description = "Trigger build of a given jenkins job"
     )
-    public String triggerBuild(@ToolParam(description = "Job name") String job) {
+    public String triggerBuild(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job
+    ) {
         return jenkinsService.triggerBuild(job);
     }
 
@@ -56,7 +74,11 @@ public class BuildTools {
             name = "abortBuild",
             description = "Abort ongoing build (if any) of a given jenkins job"
     )
-    public String abortBuild(@ToolParam(description = "Job name") String job) {
+    public String abortBuild(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job
+    ) {
         return jenkinsService.abortBuild(job);
     }
 
@@ -65,7 +87,10 @@ public class BuildTools {
             description = "Returns the build history for a given jenkins job. Retrieves the most recent builds in descending order (newest first). The optional limit parameter specifies the maximum number of builds to return. If omitted, the default is 15."
     )
     public List<BuildInfo> jobBuildHistory(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
             @ToolParam(description = "Job name") String job,
+            @Min(1)
             @ToolParam(description = "History limit", required = false) Integer limit
     ) {
         return jenkinsService.getJobBuildHistory(job, limit);
@@ -75,7 +100,11 @@ public class BuildTools {
             name = "firstBuildInfo",
             description = "Returns the first build information for a given jenkins job"
     )
-    public BuildInfo firstBuildInfo(@ToolParam(description = "Job name") String job) {
+    public BuildInfo firstBuildInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job
+    ) {
         JobInfo jobInfo = jenkinsService.getJobInfo(job);
         return jenkinsService.getBuildInfo(job, String.valueOf(jobInfo.firstBuildNumber()));
     }
@@ -84,7 +113,11 @@ public class BuildTools {
             name = "lastSuccessfulBuildInfo",
             description = "Returns the build information for the last successful build (if any) for a given jenkins job"
     )
-    public BuildInfo lastSuccessfulBuildInfo(@ToolParam(description = "Job name") String job) {
+    public BuildInfo lastSuccessfulBuildInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job
+    ) {
         return jenkinsService.getBuildState(job, BuildState.SUCCESSFUL);
     }
 
@@ -92,7 +125,10 @@ public class BuildTools {
             name = "lastFailedBuildInfo",
             description = "Returns the build information for the last failed build (if any) for a given jenkins job"
     )
-    public BuildInfo lastFailedBuildInfo(@ToolParam(description = "Job name") String job) {
+    public BuildInfo lastFailedBuildInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.FAILED);
     }
 
@@ -100,7 +136,10 @@ public class BuildTools {
             name = "lastCompletedBuildInfo",
             description = "Returns the build information for the last completed build (if any) for a given jenkins job"
     )
-    public BuildInfo lastCompletedBuildInfo(@ToolParam(description = "Job name") String job) {
+    public BuildInfo lastCompletedBuildInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.COMPLETED);
     }
 
@@ -108,7 +147,10 @@ public class BuildTools {
             name = "lastStableBuildInfo",
             description = "Returns the build information for the last stable build (if any) for a given jenkins job"
     )
-    public BuildInfo lastStableBuildInfo(@ToolParam(description = "Job name") String job) {
+    public BuildInfo lastStableBuildInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.STABLE);
     }
 
@@ -116,7 +158,10 @@ public class BuildTools {
             name = "lastUnStableBuildInfo",
             description = "Returns the build information for the last unstable build (if any) for a given jenkins job"
     )
-    public BuildInfo lastUnStableBuildInfo(@ToolParam(description = "Job name") String job) {
+    public BuildInfo lastUnStableBuildInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.UNSTABLE);
     }
 
@@ -124,7 +169,10 @@ public class BuildTools {
             name = "lastUnSuccessfulBuildInfo",
             description = "Returns the build information for the last unsuccessful build (if any) for a given jenkins job"
     )
-    public BuildInfo lastUnSuccessfulBuildInfo(@ToolParam(description = "Job name") String job) {
+    public BuildInfo lastUnSuccessfulBuildInfo(
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9._-]{1,100}$")
+            @ToolParam(description = "Job name") String job) {
         return jenkinsService.getBuildState(job, BuildState.UNSUCCESSFUL);
     }
 }

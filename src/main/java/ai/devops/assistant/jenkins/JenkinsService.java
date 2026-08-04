@@ -142,8 +142,8 @@ public class JenkinsService {
                     build.path("timestamp").asLong(),
                     build.path("duration").asLong(),
                     build.path("inProgress").asBoolean(),
-                    build.path("nextBuild") == null ? null : build.path("nextBuild").path("number").asInt(),
-                    build.path("previousBuild") == null ? null : build.path("previousBuild").path("number").asInt()
+                    build.get("nextBuild") == null ? null : build.path("nextBuild").path("number").asInt(),
+                    build.get("previousBuild") == null ? null : build.path("previousBuild").path("number").asInt()
             );
             builds.add(info);
         });

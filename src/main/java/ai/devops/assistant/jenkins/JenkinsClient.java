@@ -9,7 +9,9 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import ai.devops.assistant.jenkins.config.JenkinsConfig;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.util.function.Supplier;
 
 @Component
@@ -37,31 +39,32 @@ public class JenkinsClient {
         } catch (HttpClientErrorException.NotFound e) {
             throw new RuntimeException("[404 NOT FOUND] Requested resource was not found.");
         } catch (HttpClientErrorException.Unauthorized e) {
-            logger.error("401 Unauthorized. Request is not authorized.");
+            logger.error("401 Unauthorized.", e);
             throw new RuntimeException("[401 UNAUTHORIZED] Request unauthorized.");
         } catch (HttpClientErrorException.Forbidden e) {
-            logger.error("403 Forbidden. User has insufficient access or privilege to perform this action.");
+            logger.error("403 Forbidden.", e);
             throw new RuntimeException("[403 FORBIDDEN] Insufficient user access or privilege");
         } catch (HttpServerErrorException.InternalServerError e) {
-            logger.error("500 Internal Server Error.");
+            logger.error("500 Internal Server Error.", e);
             throw new RuntimeException("[500 INTERNAL SERVER ERROR] An error Occurred");
         } catch (HttpServerErrorException.ServiceUnavailable e) {
-            logger.error("503 Service Unavailable.");
+            logger.error("503 Service Unavailable.", e);
             throw new RuntimeException("[503 SERVICE UNAVAILABLE] Jenkins service is unavailable.");
         } catch (ResourceAccessException e) {
-            logger.error("Connection refused.");
+            logger.error("Connection refused.", e);
             throw new RuntimeException("[ERROR: CONNECTION REFUSED]. Jenkins server refused connection.");
             // Connection refused, timeout, DNS, SSL
         } catch (HttpMessageConversionException e) {
-            logger.error("Message Conversion Failed. Invalid response format.");
+            logger.error("Message Conversion Failed. Invalid response format.", e);
             throw new RuntimeException("Message Conversion Failed. Invalid response format");
         } catch (RestClientException e) {
-            logger.error("RestClient Failure.");
+            logger.error("RestClient Failure.", e);
             throw new RuntimeException("RestClient Failure");
         }
     }
 
     private JsonNode getRequest(String uri) {
+        logger.debug("[getRequest] Uri: {}", uri);
         return execute(() -> restClient.get()
                 .uri(uri)
                 .retrieve()
@@ -71,6 +74,7 @@ public class JenkinsClient {
 
 
     private void postRequest(String uri, MultiValueMap<String, String> params) {
+        logger.debug("[postRequest] Uri: {}", uri);
         if (params == null || params.isEmpty()) {
             execute(() -> restClient.post()
                     .uri(uri)
@@ -119,7 +123,17 @@ public class JenkinsClient {
     public JsonNode getJobBuildHistory(String jobName, int limit) {
         limit = Math.max(1, Math.min(15, limit));
         String query = String.format("builds[number,url,id,result,timestamp,duration,inProgress,nextBuild[number],previousBuild[number]]{,%s}", limit);
-        return getJobInfo(jobName, query);
+        logger.debug("[getJobBuildHistory] Query: {}", query);
+        URI uri = UriComponentsBuilder
+                .fromUriString("/job/" + jobName + "/api/json")
+                .queryParam("tree", query)
+                .build(false)
+                .toUri();
+        return execute(() -> restClient.get()
+                .uri(uri)
+                .retrieve()
+                .body(JsonNode.class)
+        );
     }
 
     public String getJobConfigXML(String job) {
