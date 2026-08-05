@@ -77,7 +77,7 @@ public class JenkinsService {
     }
 
     public Folder.Info getFolderContents(String folderName) {
-        JsonNode root = jenkinsClient.getFolderContents(folderName);
+        JsonNode root = jenkinsClient.getJobInfo(folderName);
         List<Folder.Job> jobs = new ArrayList<>();
         root.path("jobs").forEach(job -> {
             jobs.add(new Folder.Job(
@@ -250,11 +250,26 @@ public class JenkinsService {
         );
     }
 
-    public String consoleLogText(String job, String buildNumber) {
+    public String consoleLog(String job, String buildNumber) {
         String rawText = jenkinsClient.getBuildConsoleLog(job, buildNumber);
         String processedLog = LogProcessor.pipeline()
                 .input(rawText)
                 .filterJenkinsAnnotation()
+                .removeMarkers()
+                .suppressNoise()
+                .collapseBlankLines()
+                .collapseDuplicateLines()
+                .process();
+        logger.trace("Processed Log: {}", processedLog);
+        return processedLog;
+    }
+
+    public String stageLog(String job, String buildNumber, String stageName) {
+        String rawText = jenkinsClient.getBuildConsoleLog(job, buildNumber);
+        String processedLog = LogProcessor.pipeline()
+                .input(rawText)
+                .filterJenkinsAnnotation()
+                .extractStageLog(stageName)
                 .removeMarkers()
                 .suppressNoise()
                 .collapseBlankLines()

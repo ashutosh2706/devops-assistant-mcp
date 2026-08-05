@@ -122,10 +122,6 @@ public class JenkinsClient {
         );
     }
 
-    public JsonNode getFolderContents(String folder) {
-        return getRequest(String.format("/job/%s/api/json", folder));
-    }
-
     public JsonNode getJobBuildHistory(String jobName, int limit) {
         limit = Math.max(1, Math.min(15, limit));
         String query = String.format("builds[number,url,id,result,timestamp,duration,inProgress,nextBuild[number],previousBuild[number]]{,%s}", limit);

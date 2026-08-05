@@ -1,6 +1,7 @@
 package ai.devops.assistant.jenkins.util;
 
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class LogProcessor {
@@ -41,6 +42,39 @@ public class LogProcessor {
         public Pipeline filterJenkinsAnnotation() {
             processedLog = JENKINS_META_ANNOTATION.matcher(processedLog).replaceAll("");
             processedLog = ANSI_ESCAPE.matcher(processedLog).replaceAll("");
+            return this;
+        }
+
+        public Pipeline extractStageLog(String stageName) {
+            StringBuilder result = new StringBuilder();
+            boolean insideStage = false;
+            String[] lines = processedLog.split("\\R");
+            for(String line: lines) {
+                Matcher matcher = Pattern.compile("^\\[Pipeline]\\s+\\{\\s+\\((.+)\\)$").matcher(line);
+                if (matcher.matches()) {
+                    String currentStage = matcher.group(1).trim();
+                    if (insideStage) {
+                        break;
+                    }
+
+                    if (currentStage.equalsIgnoreCase(stageName)) {
+                        insideStage = true;
+                        continue;
+                    }
+                }
+                if (!insideStage) {
+                    continue;
+                }
+                if (line.equals("[Pipeline] End of Pipeline")) {
+                    break;
+                }
+
+                if (!line.isBlank()) {
+                    result.append(line).append(System.lineSeparator());
+                }
+            }
+
+            processedLog = result.toString().trim();
             return this;
         }
 
