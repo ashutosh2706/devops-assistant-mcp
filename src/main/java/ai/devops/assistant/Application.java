@@ -25,6 +25,7 @@ public class Application implements CommandLineRunner {
 
 	@Override
 	public void run(String... args) throws Exception {
+		logger.info("Loading kubeconfig from: {}", System.getenv("KUBECONFIG"));
 		logger.info("{} started on port: {}", application, port);
 	}
 }
