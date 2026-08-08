@@ -7,7 +7,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
-import ai.devops.assistant.jenkins.config.JenkinsConfig;
+import ai.devops.assistant.config.JenkinsConfig;
 import org.springframework.core.io.ClassPathResource;
 
 @SpringBootApplication
