@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 import ai.devops.assistant.jenkins.config.JenkinsConfig;
+import org.springframework.core.io.ClassPathResource;
 
 @SpringBootApplication
 @EnableConfigurationProperties(JenkinsConfig.class)
@@ -25,7 +26,8 @@ public class Application implements CommandLineRunner {
 
 	@Override
 	public void run(String... args) throws Exception {
-		logger.info("Loading kubeconfig from: {}", System.getenv("KUBECONFIG"));
+		var configPath = new ClassPathResource("uat-eks-v128.conf").getPath();
+		logger.info("Loading kubeconfig from: {}", configPath);
 		logger.info("{} started on port: {}", application, port);
 	}
 }

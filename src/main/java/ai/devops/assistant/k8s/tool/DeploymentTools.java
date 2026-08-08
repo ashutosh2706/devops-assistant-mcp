@@ -30,17 +30,29 @@ public class DeploymentTools {
                     """
     )
     public DeploymentInfo getDeploymentInfo(
-            @NotBlank
-            @Pattern(regexp = "^[a-z0-9]([-a-z0-9]*$)")
-            @ToolParam(description = "Namespace")
+            @NotBlank(message = "Namespace can't be blank")
+            @Pattern(regexp = "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", message = "Invalid namespace")
+            @ToolParam(description = "Kubernetes namespace")
             String namespace,
-            @NotBlank
-            @ToolParam(description = "Deployment Name")
+            @NotBlank(message = "Deployment name can't be blank")
+            @Pattern(regexp = "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", message = "Invalid deployment name")
+            @ToolParam(description = "Kubernetes deployment Name")
             String deployment) {
         return kubernetesService.getDeploymentInfo(namespace, deployment);
     }
 
-    public List<DeploymentSummary> listAllDeployments(String namespace) {
+    @Tool(
+            name = "getDeploymentInfo",
+            description = """
+                    Retrieve a list of all Kubernetes Deployments in the specified namespace.
+                    Returns deployment information for every Deployment in that namespace.
+                    """
+    )
+    public List<DeploymentSummary> listAllDeployments(
+            @NotBlank(message = "Namespace can't be blank")
+            @Pattern(regexp = "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", message = "Invalid namespace")
+            @ToolParam(description = "Kubernetes namespace")
+            String namespace) {
         return kubernetesService.listDeployments(namespace);
     }
 }
