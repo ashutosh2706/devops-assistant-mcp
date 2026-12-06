@@ -1,0 +1,79 @@
+package ai.devops.mcp.client;
+
+import java.net.URI;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import ai.devops.mcp.Constants.AwsTool;
+import ai.devops.mcp.config.AwsConfig;
+import ai.devops.mcp.governance.AwsGovernanceService;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
+
+@Component
+public final class AwsClientFactory {
+    
+    @Value("${aws.endpoint}")
+    String awsEndpoint;
+
+    private final AwsConfig awsConfig;
+    private final AwsGovernanceService awsGovernance;
+    private final Logger logger = LoggerFactory.getLogger(AwsClientFactory.class);
+
+    private final Map<String, SecretsManagerClient> secretsManagerClients = new ConcurrentHashMap<>();
+
+    public AwsClientFactory(AwsConfig awsConfig, AwsGovernanceService awsGovernance) {
+        this.awsConfig = awsConfig;
+        this.awsGovernance = awsGovernance;
+    }
+
+    @PostConstruct
+    public void init() {
+        logger.info("Aws clients factory initialized");
+    }
+
+    public SecretsManagerClient getSecretsManagerClient(String account, AwsTool tool) {
+        awsGovernance.authorizeClientInitialization(account);
+        awsGovernance.authorizeToolsCall(account, tool);
+        // return the client from cache if it is already present, else create a new
+        // lazy initialization
+        return secretsManagerClients.computeIfAbsent(account, this::createSecretsManagerClient);
+    }
+
+
+    private SecretsManagerClient createSecretsManagerClient(String account) {
+
+        var config=awsConfig.profile().accounts().get(account);
+        var credentials = StaticCredentialsProvider.create(
+            AwsBasicCredentials.create(config.accessKeyId(), config.secretAccessKey())
+        );
+
+        var builder = SecretsManagerClient.builder()
+            .region(Region.of(config.region()))
+            .credentialsProvider(credentials);
+
+        if (awsEndpoint != null && !awsEndpoint.isBlank()) {
+            builder.endpointOverride(URI.create(awsEndpoint));
+        }
+
+        return builder.build();
+    }
+
+
+
+    @PreDestroy
+    public void close() {
+        logger.info("Closing all aws clients");
+        secretsManagerClients.values().forEach(SecretsManagerClient::close);
+    }
+
+}

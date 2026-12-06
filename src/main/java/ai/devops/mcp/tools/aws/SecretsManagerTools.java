@@ -1,0 +1,95 @@
+package ai.devops.mcp.tools.aws;
+
+import java.util.List;
+
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.stereotype.Component;
+
+import ai.devops.mcp.annotations.AwsToolAudit;
+import ai.devops.mcp.dto.aws.SecretMetadata;
+import ai.devops.mcp.dto.aws.SecretsListResponse;
+import ai.devops.mcp.dto.aws.UpdateSecretResponse;
+import ai.devops.mcp.service.AwsSecretsManagerService;
+
+@Component
+public class SecretsManagerTools {
+    
+    private final AwsSecretsManagerService secretsManagerService;
+
+    public SecretsManagerTools(AwsSecretsManagerService secretsManagerService) {
+        this.secretsManagerService = secretsManagerService;
+    }
+
+    @Tool(
+        name = "aws_list_secrets", 
+        description = """
+            List secret metadata from a given AWS account.
+            Supports pagination and optional secret name prefix filtering.
+            Does not retrieve secret values.
+            """
+    )
+    @AwsToolAudit(toolName = "aws_list_secrets")
+    public SecretsListResponse awsListSecrets(
+        @ToolParam(description = "Configured AWS account name")
+        String account,
+        @ToolParam(description = "Page size, between 1 and 100")
+        Integer pageSize,
+        @ToolParam(description = "Continuation token from previous response", required = false)
+        String nextToken,
+        @ToolParam(description = "Optional secret name prefix", required = false)
+        String namePrefix
+    ) {
+        return secretsManagerService.listSecrets(
+                account,
+                pageSize,
+                nextToken,
+                namePrefix
+        );
+    }
+
+    @Tool(
+        name = "aws_get_secret_metadata", 
+        description = """
+            Retrieves metadata for an AWS Secrets Manager secret.
+            Accepts either a secret name/path or a complete secret ARN.
+            Does not retrieve or expose the actual secret value.
+            """
+    )
+    @AwsToolAudit(toolName = "aws_get_secret_metadata")
+    public SecretMetadata awsGetSecretMetadata(
+        @ToolParam(description = "Configured AWS account name")
+        String account,
+        @ToolParam(description = "Secret name/path or complete secret ARN")
+        String secretId
+    ) {
+
+        return secretsManagerService.getSecretMetadata(account, secretId);
+    }
+
+    @Tool(
+        name = "aws_update_secret", 
+        description = """
+            Adds or updates key-value pairs in an existing AWS Secrets Manager secret.
+            Accepts a valid JSON object as a string.
+            Existing keys are updated; new keys are added.
+            Existing keys not included in the input are preserved.
+            Never returns actual secret values.
+            """
+    )
+    @AwsToolAudit(toolName = "aws_update_secret")
+    public UpdateSecretResponse awsUpdateSecret(
+        @ToolParam(description = "Configured AWS account name")
+        String account,
+        @ToolParam(description = "Secret name/path or complete secret ARN")
+        String secretId,
+        @ToolParam(description = """
+                JSON object containing the key-value pairs to add or update.
+                Example: {\"user\":\"john\",\"pass\":123}
+                """)
+        String secretJson
+    ) throws Exception {
+
+        return secretsManagerService.updateSecret(account, secretId, secretJson);
+    }
+}

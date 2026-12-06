@@ -7,11 +7,15 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
+import ai.devops.mcp.config.AwsConfig;
 import ai.devops.mcp.config.JenkinsConfig;
 import org.springframework.core.io.ClassPathResource;
 
 @SpringBootApplication
-@EnableConfigurationProperties(JenkinsConfig.class)
+@EnableConfigurationProperties(value = {
+	JenkinsConfig.class, 
+	AwsConfig.class
+})
 public class DevOpsMcpApplication implements CommandLineRunner {
 
 	private static final org.slf4j.Logger logger = LoggerFactory.getLogger(DevOpsMcpApplication.class);

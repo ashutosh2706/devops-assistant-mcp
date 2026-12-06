@@ -6,14 +6,14 @@ import ai.devops.mcp.dto.jenkins.*;
 import ai.devops.mcp.util.LogProcessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Component
+@Service
 public class JenkinsService {
     
     private final JenkinsClient jenkinsClient;

@@ -3,4 +3,26 @@ package ai.devops.mcp;
 public final class Constants {
 
     public static final int MAX_LOG_CHUNK_SIZE = 10 * 1024; // 10 KiB
+
+    public enum AwsTool {
+        AWS_LIST_SECRETS,
+        AWS_GET_SECRET_METADATA,
+        AWS_CREATE_SECRET_PATH,
+        AWS_UPDATE_SECRET,
+
+        AWS_LIST_IAM_POLICIES
+    }
+
+    public enum AwsAuditResult {
+        SUCCESS,
+        FAILURE,
+        GOVERNANCE_DENIED
+    }
+
+    public enum AwsSecretStatus {
+        FOUND,
+        NOT_FOUND,
+        UPDATED
+    }
+
 }

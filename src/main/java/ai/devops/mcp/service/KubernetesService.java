@@ -5,8 +5,17 @@ import ai.devops.mcp.dto.k8s.ContainerInfo;
 import ai.devops.mcp.dto.k8s.DeploymentInfo;
 import ai.devops.mcp.dto.k8s.DeploymentSummary;
 import ai.devops.mcp.dto.k8s.V1PodInfo;
-import io.kubernetes.client.openapi.models.*;
-import org.springframework.stereotype.Component;
+import io.kubernetes.client.openapi.models.V1Container;
+import io.kubernetes.client.openapi.models.V1ContainerPort;
+import io.kubernetes.client.openapi.models.V1ContainerStatus;
+import io.kubernetes.client.openapi.models.V1Deployment;
+import io.kubernetes.client.openapi.models.V1EnvVar;
+import io.kubernetes.client.openapi.models.V1ObjectMeta;
+import io.kubernetes.client.openapi.models.V1Pod;
+import io.kubernetes.client.openapi.models.V1PodSpec;
+import io.kubernetes.client.openapi.models.V1PodStatus;
+
+import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -14,7 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-@Component
+@Service
 public class KubernetesService {
 
     private final KubernetesClient kubernetesClient;
