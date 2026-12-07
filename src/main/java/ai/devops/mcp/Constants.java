@@ -7,7 +7,7 @@ public final class Constants {
     public enum AwsTool {
         AWS_LIST_SECRETS,
         AWS_GET_SECRET_METADATA,
-        AWS_CREATE_SECRET_PATH,
+        AWS_CREATE_SECRET,
         AWS_UPDATE_SECRET,
 
         AWS_LIST_IAM_POLICIES
@@ -22,7 +22,8 @@ public final class Constants {
     public enum AwsSecretStatus {
         FOUND,
         NOT_FOUND,
-        UPDATED
+        UPDATED,
+        CREATED
     }
 
 }

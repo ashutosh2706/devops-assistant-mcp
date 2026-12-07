@@ -1,12 +1,11 @@
 package ai.devops.mcp.tools.aws;
 
-import java.util.List;
-
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import ai.devops.mcp.annotations.AwsToolAudit;
+import ai.devops.mcp.dto.aws.CreateSecretResponse;
 import ai.devops.mcp.dto.aws.SecretMetadata;
 import ai.devops.mcp.dto.aws.SecretsListResponse;
 import ai.devops.mcp.dto.aws.UpdateSecretResponse;
@@ -91,5 +90,33 @@ public class SecretsManagerTools {
     ) throws Exception {
 
         return secretsManagerService.updateSecret(account, secretId, secretJson);
+    }
+
+
+    @Tool(
+        name = "aws_create_secret", 
+        description = """
+            Creates a new secret in AWS Secrets Manager.
+            Accepts a secret name/path and initial JSON key-value data.
+            The secret must not already exist.
+            Returns secret metadata only, never secret values.
+            """
+    )
+    @AwsToolAudit(toolName = "aws_create_secret")
+    public CreateSecretResponse awsCreateSecret(
+        @ToolParam(description = "Configured AWS account name")
+        String account,
+        @ToolParam(description = "New secret name, e.g. /dev/payment-service/database")
+        String secretName,
+        @ToolParam(description = "Optional description of the secret", required = false)
+        String description,
+        @ToolParam(description = """
+                Initial secret data as a valid JSON object string.
+                Example: {\"user\":\"john\",\"pass\":123}
+                """)
+        String secretJson
+    ) throws Exception {
+
+        return secretsManagerService.createSecret(account, secretName, description, secretJson);
     }
 }

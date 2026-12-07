@@ -1,5 +1,6 @@
 package ai.devops.mcp.service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -7,19 +8,23 @@ import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import ai.devops.mcp.Constants.AwsSecretStatus;
 import ai.devops.mcp.Constants.AwsTool;
 import ai.devops.mcp.client.AwsClientFactory;
+import ai.devops.mcp.dto.aws.CreateSecretResponse;
 import ai.devops.mcp.dto.aws.SecretMergeResult;
 import ai.devops.mcp.dto.aws.SecretMetadata;
 import ai.devops.mcp.dto.aws.SecretsListResponse;
 import ai.devops.mcp.dto.aws.UpdateSecretResponse;
+import ai.devops.mcp.exceptions.SecretAlreadyExistsException;
 import ai.devops.mcp.exceptions.SecretUpdateLockTimeoutException;
 import ai.devops.mcp.util.SecretJsonMerger;
 import ai.devops.mcp.util.SecretJsonValidator;
 import ai.devops.mcp.util.SecretUpdateLock;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
+import software.amazon.awssdk.services.secretsmanager.model.CreateSecretRequest;
 import software.amazon.awssdk.services.secretsmanager.model.DescribeSecretRequest;
 import software.amazon.awssdk.services.secretsmanager.model.DescribeSecretResponse;
 import software.amazon.awssdk.services.secretsmanager.model.Filter;
@@ -29,6 +34,7 @@ import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRespon
 import software.amazon.awssdk.services.secretsmanager.model.ListSecretsResponse;
 import software.amazon.awssdk.services.secretsmanager.model.PutSecretValueRequest;
 import software.amazon.awssdk.services.secretsmanager.model.PutSecretValueResponse;
+import software.amazon.awssdk.services.secretsmanager.model.ResourceExistsException;
 import software.amazon.awssdk.services.secretsmanager.model.ResourceNotFoundException;
 
 @Service
@@ -159,9 +165,16 @@ public class AwsSecretsManagerService {
             throw new IllegalArgumentException(
                 "Secret ID must not be empty");
         }
+
+        if (secretId.length() > 512) {
+            throw new IllegalArgumentException(
+                "Secret name exceeds maximum length of 512 characters"
+            );
+        }
     }
 
-    public UpdateSecretResponse updateSecret(String account, String secretId, String incomingJson) throws SecretUpdateLockTimeoutException, InterruptedException, JsonProcessingException {
+    public UpdateSecretResponse updateSecret(String account, String secretId, String incomingJson) 
+        throws SecretUpdateLockTimeoutException, InterruptedException, JsonProcessingException {
         validateSecretId(secretId);
         SecretsManagerClient client = clientFactory.getSecretsManagerClient(account, AwsTool.AWS_UPDATE_SECRET);
 
@@ -219,5 +232,50 @@ public class AwsSecretsManagerService {
             AwsSecretStatus.UPDATED
         );
     }   
+
+
+    public CreateSecretResponse createSecret(String account, String secretName, String description, String secretJson) 
+        throws JsonProcessingException {
+        validateSecretId(secretName);
+
+        if (!secretName.matches("^[a-zA-Z0-9/_+=.@-]+$")) {
+            throw new IllegalArgumentException(
+                "Secret name contains unsupported characters"
+            );
+        }
+
+        ObjectNode validatedJson = secretJsonValidator.validateAndSanitize(secretJson);
+        String sanitizedJson = objectMapper.writeValueAsString(validatedJson);
+
+        SecretsManagerClient client = clientFactory.getSecretsManagerClient(
+            account,
+            AwsTool.AWS_CREATE_SECRET
+        );
+
+        CreateSecretRequest.Builder requestBuilder = CreateSecretRequest.builder()
+            .name(secretName)
+            .secretString(sanitizedJson);
+        
+        if (description != null && !description.isBlank()) {
+            requestBuilder.description(description);
+        }
+
+        try {
+            software.amazon.awssdk.services.secretsmanager.model.CreateSecretResponse response =
+            client.createSecret(requestBuilder.build());
+
+            return new CreateSecretResponse(
+                account,
+                response.name(),
+                response.arn(),
+                response.versionId(),
+                AwsSecretStatus.CREATED,
+                Instant.now()
+            );
+        } catch (ResourceExistsException e) {
+             throw new SecretAlreadyExistsException("Secret already exists: " + secretName);
+        }
+    }
+
 
 }
