@@ -10,18 +10,20 @@ import jakarta.annotation.PostConstruct;
 public class ToolAuditService {
     
     private final Logger logger = LoggerFactory.getLogger(ToolAuditService.class);
+    private final Logger auditLogger = LoggerFactory.getLogger("AUDIT_LOGGER");
 
     @PostConstruct
     public void init() {
         logger.info("Tool audit service configured for use");
     }
 
-    public <E extends Enum<E>> void record(String toolName, String account, E outcome, long execTime) {
-        logger.info("Audit log: [Tool {}, Account {}, Result {}, ExecutionTime {}ms]", 
+    public <E extends Enum<E>> void record(String toolName, String account, E outcome, long execTime, Throwable ex) {
+        auditLogger.info("[Tool: {}, Account: {}, Result: {}, ExecutionTime {}ms]", 
             toolName, 
             account, 
             outcome.name(), 
-            execTime
+            execTime,
+            ex
         );
     }
 }

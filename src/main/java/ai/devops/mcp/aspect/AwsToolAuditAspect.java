@@ -32,17 +32,21 @@ public class AwsToolAuditAspect {
         String account = extractAccount(joinPoint);
         long start = System.currentTimeMillis();
         AwsAuditResult outcome = AwsAuditResult.SUCCESS;
+        Throwable exception = null;
+
         try {
             return joinPoint.proceed();
 
         } catch (AwsGovernanceException ex) {
 
             outcome = AwsAuditResult.GOVERNANCE_DENIED;
+            exception = ex;
             throw ex;
 
         } catch (Throwable ex) {
             outcome = AwsAuditResult.FAILURE;
             logger.error("{}: ", ex.getClass().getSimpleName(), ex.getMessage(), ex);
+            exception = ex;
             throw ex;
 
         } finally {
@@ -50,7 +54,8 @@ public class AwsToolAuditAspect {
                 toolAudit.toolName(),
                 account,
                 outcome,
-                System.currentTimeMillis() - start
+                System.currentTimeMillis() - start,
+                exception
             );
         }
 
