@@ -19,7 +19,7 @@ public class AwsGovernanceService implements ToolGovernance {
 
     @Override
     public void validateAccount(String account) {
-        if (account == null || account.isBlank() || !awsConfig.profile().accounts().containsKey(account)) {
+        if (account == null || account.isBlank() || !awsConfig.accounts().containsKey(account)) {
             throw new AwsGovernanceException("AWS account is not configured for use or inaccessible");
         }
     }

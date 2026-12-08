@@ -23,9 +23,9 @@ public class SecretsManagerTools {
     @Tool(
         name = "aws_list_secrets", 
         description = """
-            List secret metadata from a given AWS account.
+            List secrets from a given AWS account.
             Supports pagination and optional secret name prefix filtering.
-            Does not retrieve secret values.
+            Does not retrieve secret values, only the secret metadata is returned.
             """
     )
     @AwsToolAudit(toolName = "aws_list_secrets")
@@ -52,6 +52,8 @@ public class SecretsManagerTools {
         description = """
             Retrieves metadata for an AWS Secrets Manager secret.
             Accepts either a secret name/path or a complete secret ARN.
+            This tool can be used to check if the given secret path/arn exists on 
+            aws secrets manager and is valid.
             Does not retrieve or expose the actual secret value.
             """
     )
@@ -73,7 +75,7 @@ public class SecretsManagerTools {
             Accepts a valid JSON object as a string.
             Existing keys are updated; new keys are added.
             Existing keys not included in the input are preserved.
-            Never returns actual secret values.
+            This tool will never return actual secret values.
             """
     )
     @AwsToolAudit(toolName = "aws_update_secret")

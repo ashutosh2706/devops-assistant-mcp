@@ -42,6 +42,7 @@ public class AwsToolAuditAspect {
 
         } catch (Throwable ex) {
             outcome = AwsAuditResult.FAILURE;
+            logger.error("{}: ", ex.getClass().getSimpleName(), ex.getMessage(), ex);
             throw ex;
 
         } finally {
@@ -51,7 +52,6 @@ public class AwsToolAuditAspect {
                 outcome,
                 System.currentTimeMillis() - start
             );
-            logger.debug("Tool audit recorded");
         }
 
     }

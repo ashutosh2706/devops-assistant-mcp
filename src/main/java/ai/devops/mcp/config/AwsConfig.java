@@ -9,13 +9,10 @@ import ai.devops.mcp.Constants.AwsTool;
 
 @ConfigurationProperties(prefix = "aws")
 public record AwsConfig(
-    Profile profile,
+    Map<String, AccountConfig> accounts,
     Governance governance
 ) {
-    public record Profile(
-        Map<String, AccountConfig> accounts
-    ) {}
-
+    
     public record Governance(
         Map<String, GovernanceConfig> accounts
     ) {}
@@ -23,7 +20,7 @@ public record AwsConfig(
     public record AccountConfig(
         String accessKeyId,
         String secretAccessKey,
-        String region
+        String sessionToken
     ) {}
 
     public record GovernanceConfig(

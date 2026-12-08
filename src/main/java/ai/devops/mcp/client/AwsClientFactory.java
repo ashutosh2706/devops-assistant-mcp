@@ -14,7 +14,7 @@ import ai.devops.mcp.config.AwsConfig;
 import ai.devops.mcp.governance.AwsGovernanceService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsSessionCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
@@ -24,6 +24,8 @@ public final class AwsClientFactory {
     
     @Value("${aws.endpoint}")
     String awsEndpoint;
+    @Value("${aws.region}")
+    String awsRegion;
 
     private final AwsConfig awsConfig;
     private final AwsGovernanceService awsGovernance;
@@ -38,6 +40,10 @@ public final class AwsClientFactory {
 
     @PostConstruct
     public void init() {
+        if (awsEndpoint != null && !awsEndpoint.isBlank()) {
+            logger.warn("AWS endpoint override enabled");
+        }
+        logger.info("AWS region: {}", awsRegion);
         logger.info("Aws clients factory initialized");
     }
 
@@ -52,14 +58,17 @@ public final class AwsClientFactory {
 
     private SecretsManagerClient createSecretsManagerClient(String account) {
 
-        var config=awsConfig.profile().accounts().get(account);
-        var credentials = StaticCredentialsProvider.create(
-            AwsBasicCredentials.create(config.accessKeyId(), config.secretAccessKey())
+        var config=awsConfig.accounts().get(account);
+
+        AwsSessionCredentials credentials = AwsSessionCredentials.create(
+            config.accessKeyId(), config.secretAccessKey(), config.sessionToken()
         );
 
+        StaticCredentialsProvider credentialsProvider = StaticCredentialsProvider.create(credentials);
+
         var builder = SecretsManagerClient.builder()
-            .region(Region.of(config.region()))
-            .credentialsProvider(credentials);
+            .region(Region.of(awsRegion))
+            .credentialsProvider(credentialsProvider);
 
         if (awsEndpoint != null && !awsEndpoint.isBlank()) {
             builder.endpointOverride(URI.create(awsEndpoint));
