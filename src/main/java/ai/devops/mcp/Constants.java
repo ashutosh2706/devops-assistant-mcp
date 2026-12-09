@@ -9,7 +9,7 @@ public final class Constants {
         AWS_GET_SECRET_METADATA,
         AWS_CREATE_SECRET,
         AWS_UPDATE_SECRET,
-
+        AWS_FETCH_SECRET_KEY_VALUE,
         AWS_LIST_IAM_POLICIES
     }
 

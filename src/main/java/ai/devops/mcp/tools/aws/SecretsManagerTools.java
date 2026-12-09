@@ -1,11 +1,14 @@
 package ai.devops.mcp.tools.aws;
 
+import java.util.List;
+
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import ai.devops.mcp.annotations.AwsToolAudit;
 import ai.devops.mcp.dto.aws.CreateSecretResponse;
+import ai.devops.mcp.dto.aws.FetchSecretKeyValueResponse;
 import ai.devops.mcp.dto.aws.SecretMetadata;
 import ai.devops.mcp.dto.aws.SecretsListResponse;
 import ai.devops.mcp.dto.aws.UpdateSecretResponse;
@@ -121,4 +124,27 @@ public class SecretsManagerTools {
 
         return secretsManagerService.createSecret(account, secretName, description, secretJson);
     }
+
+    @Tool(
+        name = "aws_fetch_secret_key_value", 
+        description = """
+            Retrieves specific key-value pairs from an AWS Secrets Manager secret.
+            Requires an account name, secret name or ARN, and a list of keys.
+            Only requested keys are returned.
+            Keys that do not exist are returned in the missingKeys list.
+            """
+    )
+    @AwsToolAudit(toolName = "aws_fetch_secret_key_value")
+    public FetchSecretKeyValueResponse awsfetchSecretKeyValue(
+        @ToolParam(description = "Configured AWS account name")
+        String account,
+        @ToolParam(description = "Secret name/path or complete ARN")
+        String secretId,
+        @ToolParam(description = "List of JSON keys to retrieve")
+        List<String> keys
+    ) throws Exception {
+
+        return secretsManagerService.fetchSecretKeyValue(account, secretId, keys);
+    }
+
 }

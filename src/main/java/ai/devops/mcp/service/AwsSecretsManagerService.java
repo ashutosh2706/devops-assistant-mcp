@@ -1,12 +1,18 @@
 package ai.devops.mcp.service;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
@@ -14,6 +20,7 @@ import ai.devops.mcp.Constants.AwsSecretStatus;
 import ai.devops.mcp.Constants.AwsTool;
 import ai.devops.mcp.client.AwsClientFactory;
 import ai.devops.mcp.dto.aws.CreateSecretResponse;
+import ai.devops.mcp.dto.aws.FetchSecretKeyValueResponse;
 import ai.devops.mcp.dto.aws.SecretMergeResult;
 import ai.devops.mcp.dto.aws.SecretMetadata;
 import ai.devops.mcp.dto.aws.SecretsListResponse;
@@ -277,5 +284,77 @@ public class AwsSecretsManagerService {
         }
     }
 
+    public FetchSecretKeyValueResponse fetchSecretKeyValue(
+        String account,
+        String secretId,
+        List<String> requestedKeys
+    ) throws JsonProcessingException {
 
+        validateRequest(secretId, requestedKeys);
+        SecretsManagerClient client = clientFactory.getSecretsManagerClient(account, AwsTool.AWS_FETCH_SECRET_KEY_VALUE);
+
+        GetSecretValueResponse awsResponse =
+            client.getSecretValue(
+                GetSecretValueRequest.builder()
+                    .secretId(secretId)
+                    .versionStage("AWSCURRENT")
+                    .build()
+            );
+        
+        String secretJson = awsResponse.secretString();
+
+        if (secretJson == null || secretJson.isBlank()) {
+            throw new IllegalStateException(
+                "Secret does not contain a valid SecretString"
+            );
+        }
+
+        JsonNode root = objectMapper.readTree(secretJson);
+        if (!(root instanceof ObjectNode secretObject)) {
+            throw new IllegalStateException("Secret value must be a JSON object");
+        }
+
+        Map<String, JsonNode> foundKeys = new LinkedHashMap<>();
+        List<String> missingKeys = new ArrayList<>();
+        Set<String> uniqueRequestedKeys = new LinkedHashSet<>(requestedKeys);
+
+        uniqueRequestedKeys.stream().forEach(key -> {
+            if (secretObject.has(key)) {
+                foundKeys.put(key, secretObject.get(key));
+            } else {
+                missingKeys.add(key);
+            }
+        });
+
+        return new FetchSecretKeyValueResponse(foundKeys, missingKeys);
+    }
+
+
+    private void validateRequest(String secretId, List<String> requestedKeys) {
+
+        if (secretId == null || secretId.isBlank()) {
+            throw new IllegalArgumentException(
+                "Secret ID is required"
+            );
+        }
+
+        if (requestedKeys == null || requestedKeys.isEmpty()) {
+            throw new IllegalArgumentException(
+                "At least one key must be provided"
+            );
+        }
+
+        if (requestedKeys.size() > 50) {
+            throw new IllegalArgumentException(
+                "Maximum 50 keys can be requested at once"
+            );
+        }
+
+        if (requestedKeys.stream().anyMatch(
+                key -> key == null || key.isBlank())) {
+            throw new IllegalArgumentException(
+                "Requested keys cannot be null or blank"
+            );
+        }
+    }
 }
