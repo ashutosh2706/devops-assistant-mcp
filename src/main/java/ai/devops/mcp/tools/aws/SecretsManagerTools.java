@@ -113,7 +113,7 @@ public class SecretsManagerTools {
         String account,
         @ToolParam(description = "New secret name, e.g. /dev/payment-service/database")
         String secretName,
-        @ToolParam(description = "Optional description of the secret", required = false)
+        @ToolParam(description = "Mandatory description of the secret")
         String description,
         @ToolParam(description = """
                 Initial secret data as a valid JSON object string.
