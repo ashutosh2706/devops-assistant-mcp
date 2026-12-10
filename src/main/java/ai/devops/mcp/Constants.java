@@ -10,7 +10,8 @@ public final class Constants {
         AWS_CREATE_SECRET,
         AWS_UPDATE_SECRET,
         AWS_FETCH_SECRET_KEY_VALUE,
-        AWS_LIST_IAM_POLICIES
+        AWS_CREATE_IAM_POLICY,
+        AWS_GET_IAM_POLICY
     }
 
     public enum AwsAuditResult {

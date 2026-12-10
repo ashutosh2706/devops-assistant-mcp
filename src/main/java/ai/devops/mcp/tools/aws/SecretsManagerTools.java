@@ -23,6 +23,7 @@ public class SecretsManagerTools {
         this.secretsManagerService = secretsManagerService;
     }
 
+    /*
     @Tool(
         name = "aws_list_secrets", 
         description = """
@@ -31,6 +32,7 @@ public class SecretsManagerTools {
             Does not retrieve secret values, only the secret metadata is returned.
             """
     )
+    */
     @AwsToolAudit(toolName = "aws_list_secrets")
     public SecretsListResponse awsListSecrets(
         @ToolParam(description = "Configured AWS account name")
@@ -60,7 +62,7 @@ public class SecretsManagerTools {
             Does not retrieve or expose the actual secret value.
             """
     )
-    @AwsToolAudit(toolName = "aws_get_secret_metadata")
+    @AwsToolAudit(toolName = "AWS_GET_SECRET_METADATA")
     public SecretMetadata awsGetSecretMetadata(
         @ToolParam(description = "Configured AWS account name")
         String account,
@@ -81,7 +83,7 @@ public class SecretsManagerTools {
             This tool will never return actual secret values.
             """
     )
-    @AwsToolAudit(toolName = "aws_update_secret")
+    @AwsToolAudit(toolName = "AWS_UPDATE_SECRET")
     public UpdateSecretResponse awsUpdateSecret(
         @ToolParam(description = "Configured AWS account name")
         String account,
@@ -103,11 +105,12 @@ public class SecretsManagerTools {
         description = """
             Creates a new secret in AWS Secrets Manager.
             Accepts a secret name/path and initial JSON key-value data.
-            The secret must not already exist.
+            The secret must not already exist. Throws an exception if given secret name/path 
+            already exists on AWS Secrets Manager.
             Returns secret metadata only, never secret values.
             """
     )
-    @AwsToolAudit(toolName = "aws_create_secret")
+    @AwsToolAudit(toolName = "AWS_CREATE_SECRET")
     public CreateSecretResponse awsCreateSecret(
         @ToolParam(description = "Configured AWS account name")
         String account,
@@ -134,7 +137,7 @@ public class SecretsManagerTools {
             Keys that do not exist are returned in the missingKeys list.
             """
     )
-    @AwsToolAudit(toolName = "aws_fetch_secret_key_value")
+    @AwsToolAudit(toolName = "AWS_FETCH_SECRET_KEY_VALUE")
     public FetchSecretKeyValueResponse awsfetchSecretKeyValue(
         @ToolParam(description = "Configured AWS account name")
         String account,

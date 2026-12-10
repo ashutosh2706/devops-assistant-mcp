@@ -17,8 +17,9 @@ public class ToolAuditService {
         logger.info("Tool audit service configured for use");
     }
 
-    public <E extends Enum<E>> void record(String toolName, String account, E outcome, long execTime, Throwable ex) {
-        auditLogger.info("[Tool: {}, Account: {}, Result: {}, ExecutionTime {}ms]", 
+    public <E extends Enum<E>> void record(String secretId, String toolName, String account, E outcome, long execTime, Throwable ex) {
+        auditLogger.info("Secret: {} [Tool: {}, Account: {}, Result: {}, ExecutionTime {}ms]", 
+            secretId,
             toolName, 
             account, 
             outcome.name(), 
