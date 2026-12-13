@@ -5,8 +5,6 @@ import ai.devops.mcp.dto.jenkins.JobInfo;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -25,7 +23,6 @@ import java.util.List;
 public class BuildTools {
     
     private final JenkinsService jenkinsService;
-    private final Logger logger = LoggerFactory.getLogger(BuildTools.class);
 
     public BuildTools(JenkinsService jenkinsService) {
         this.jenkinsService = jenkinsService;
