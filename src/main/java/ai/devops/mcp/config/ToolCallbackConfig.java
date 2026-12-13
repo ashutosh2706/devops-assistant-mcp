@@ -1,6 +1,7 @@
 package ai.devops.mcp.config;
 
 import ai.devops.mcp.tools.aws.SecretsManagerTools;
+import ai.devops.mcp.tools.aws.IamTools;
 import ai.devops.mcp.tools.jenkins.AgentTools;
 import ai.devops.mcp.tools.jenkins.ConsoleLogTools;
 import ai.devops.mcp.tools.jenkins.JobTools;
@@ -76,6 +77,13 @@ public class ToolCallbackConfig {
 
     @Bean
     ToolCallbackProvider awsSecretsManagerTools(SecretsManagerTools tools) {
+        return MethodToolCallbackProvider.builder()
+                .toolObjects(tools)
+                .build();
+    }
+
+    @Bean
+    ToolCallbackProvider awsIamTools(IamTools tools) {
         return MethodToolCallbackProvider.builder()
                 .toolObjects(tools)
                 .build();

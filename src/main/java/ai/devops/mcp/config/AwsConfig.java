@@ -18,6 +18,7 @@ public record AwsConfig(
     ) {}
 
     public record AccountConfig(
+        String id,
         String accessKeyId,
         String secretAccessKey,
         String sessionToken

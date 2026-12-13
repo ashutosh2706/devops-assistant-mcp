@@ -10,12 +10,12 @@
     <appender name="AUDIT_FILE"
               class="ch.qos.logback.core.rolling.RollingFileAppender">
 
-        <file>./audit-current.log</file>
+        <file>./logs/audit-current.log</file>
         <append>true</append>
 
         <rollingPolicy
                 class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <fileNamePattern>./audit-%d{yyyy-MM-dd}.log</fileNamePattern>
+            <fileNamePattern>./logs/audit-%d{yyyy-MM-dd}.log</fileNamePattern>
         </rollingPolicy>
 
         <encoder>

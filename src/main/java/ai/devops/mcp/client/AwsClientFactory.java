@@ -17,6 +17,7 @@ import jakarta.annotation.PreDestroy;
 import software.amazon.awssdk.auth.credentials.AwsSessionCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.iam.IamClient;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
 
 @Component
@@ -32,6 +33,7 @@ public final class AwsClientFactory {
     private final Logger logger = LoggerFactory.getLogger(AwsClientFactory.class);
 
     private final Map<String, SecretsManagerClient> secretsManagerClients = new ConcurrentHashMap<>();
+    private final Map<String, IamClient> iamClients = new ConcurrentHashMap<>();
 
     public AwsClientFactory(AwsConfig awsConfig, AwsGovernanceService awsGovernance) {
         this.awsConfig = awsConfig;
@@ -53,6 +55,12 @@ public final class AwsClientFactory {
         // return the client from cache if it is already present, else create a new
         // lazy initialization
         return secretsManagerClients.computeIfAbsent(account, this::createSecretsManagerClient);
+    }
+
+    public IamClient getIamClient(String account, AwsTool tool) {
+        awsGovernance.authorizeClientInitialization(account);
+        awsGovernance.authorizeToolsCall(account, tool);
+        return iamClients.computeIfAbsent(account, this::createIamClient);
     }
 
 
@@ -77,12 +85,32 @@ public final class AwsClientFactory {
         return builder.build();
     }
 
+    private IamClient createIamClient(String account) {
+        var config = awsConfig.accounts().get(account);
+
+        AwsSessionCredentials credentials = AwsSessionCredentials.create(
+            config.accessKeyId(), config.secretAccessKey(), config.sessionToken()
+        );
+        StaticCredentialsProvider credentialsProvider = StaticCredentialsProvider.create(credentials);
+
+        var builder = IamClient.builder()
+            .region(Region.of(awsRegion))
+            .credentialsProvider(credentialsProvider);
+
+        if (awsEndpoint != null && !awsEndpoint.isBlank()) {
+            builder.endpointOverride(URI.create(awsEndpoint));
+        }
+
+        return builder.build();
+    }
+
 
 
     @PreDestroy
     public void close() {
         logger.info("Closing all aws clients");
         secretsManagerClients.values().forEach(SecretsManagerClient::close);
+        iamClients.values().forEach(IamClient::close);
     }
 
 }

@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"devops-mcp-server": {
+			"url": "http://localhost:8080/mcp",
+			"type": "http"
+		}
+	}
+}

@@ -8,7 +8,7 @@ import jakarta.annotation.PostConstruct;
 
 @Service
 public class ToolAuditService {
-    
+
     private final Logger logger = LoggerFactory.getLogger(ToolAuditService.class);
     private final Logger auditLogger = LoggerFactory.getLogger("AUDIT_LOGGER");
 
@@ -17,12 +17,19 @@ public class ToolAuditService {
         logger.info("Tool audit service configured for use");
     }
 
-    public <E extends Enum<E>> void record(String secretId, String toolName, String account, E outcome, long execTime, Throwable ex) {
-        auditLogger.info("Secret: {} [Tool: {}, Account: {}, Result: {}, ExecutionTime {}ms]", 
-            secretId,
-            toolName, 
-            account, 
-            outcome.name(), 
+    public <E extends Enum<E>> void record(
+        String resourceContext,
+        String toolName,
+        String account,
+        E outcome,
+        long execTime,
+        Throwable ex
+    ) {
+        auditLogger.info("Resource: {} [Tool: {}, Account: {}, Result: {}, ExecutionTime {}ms]",
+            resourceContext,
+            toolName,
+            account,
+            outcome.name(),
             execTime,
             ex
         );

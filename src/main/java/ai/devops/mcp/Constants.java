@@ -11,7 +11,9 @@ public final class Constants {
         AWS_UPDATE_SECRET,
         AWS_FETCH_SECRET_KEY_VALUE,
         AWS_CREATE_IAM_POLICY,
-        AWS_GET_IAM_POLICY
+        AWS_UPDATE_IAM_POLICY,
+        AWS_ATTACH_IAM_ROLE_PERMISSION_POLICY,
+        AWS_FETCH_IAM_ROLE_PERMISSION_POLICY
     }
 
     public enum AwsAuditResult {
