@@ -74,7 +74,7 @@ public class IamTools {
     @Tool(
         name = "aws_fetch_iam_role_permission_policy",
         description = """
-            Lists policies attached to the supplied IAM role (name or ARN) whose names end in
+            Lists secret policies attached to the supplied IAM role (name or ARN) whose names end in
             `-secret-policy`. Returns policy names and ARNs only.
             """
     )
